@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QQ飞车 · 活动中心</title>
+<style>
+  :root {
+    --bg-0: #0a0e1a;
+    --bg-1: #131826;
+    --bg-2: #1c2238;
+    --border: rgba(255,255,255,.06);
+    --text: #e8ecf3;
+    --text-dim: #8892a8;
+    --accent: #ff5b3c;
+    --accent-2: #ffa64d;
+    --ok: #28d17c;
+    --warn: #ffb547;
+    --gone: #6b7280;
+    --urgent: #ff3b30;
+    --soon: #ff9500;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 800px at 80% -10%, #2a1638 0%, transparent 50%),
+                radial-gradient(900px 700px at -10% 100%, #1a3a4d 0%, transparent 55%),
+                var(--bg-0);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .header {
+    padding: 32px 40px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .logo {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 22px; color: #fff;
+    box-shadow: 0 6px 24px rgba(255,91,60,.4);
+  }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  .brand .sub { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+
+  .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; border: 0; padding: 10px 18px; border-radius: 8px;
+    font-weight: 600; cursor: pointer; font-size: 14px;
+    box-shadow: 0 4px 16px rgba(255,91,60,.3);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,91,60,.5); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.ghost {
+    background: var(--bg-1); color: var(--text);
+    border: 1px solid var(--border); box-shadow: none;
+  }
+  .btn.ghost:hover { border-color: rgba(255,91,60,.5); box-shadow: 0 4px 14px rgba(255,91,60,.15); }
+  .btn.ghost.on { color: var(--ok); border-color: rgba(40,209,124,.4); }
+
+  .filters {
+    padding: 0 40px 20px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  .chip {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 7px 16px; border-radius: 20px;
+    font-size: 13px; cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover { color: var(--text); border-color: rgba(255,255,255,.15); }
+  .chip.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(255,91,60,.35);
+  }
+  .chip.expiring { /* "即将结束" 单独高亮，提醒视觉 */
+    border-color: rgba(255,59,48,.4);
+    color: #ff7a72;
+  }
+  .chip.expiring.active {
+    background: linear-gradient(135deg, var(--urgent), var(--soon));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(255,59,48,.4);
+  }
+  .chip .n { margin-left: 6px; opacity: .7; font-size: 11px; }
+
+  .grid {
+    padding: 8px 40px 60px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none; color: var(--text);
+    display: flex; flex-direction: column;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,91,60,.4);
+    box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  }
+  .card.urgent {
+    border-color: rgba(255,59,48,.55);
+    box-shadow: 0 0 0 1px rgba(255,59,48,.18), 0 8px 24px rgba(255,59,48,.1);
+  }
+  .card.urgent::before {
+    content: ""; position: absolute; inset: 0;
+    border-radius: 14px; pointer-events: none;
+    box-shadow: inset 0 0 24px rgba(255,59,48,.18);
+  }
+  .card.soon { border-color: rgba(255,149,0,.4); }
+
+  .card .cover {
+    aspect-ratio: 2 / 1;
+    background: var(--bg-2);
+    background-size: cover; background-position: center;
+    position: relative;
+  }
+  .card .cover.empty::after {
+    content: "无图"; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 12px;
+  }
+  .status {
+    position: absolute; top: 10px; left: 10px;
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(8px);
+  }
+  .status.ongoing { color: var(--ok); border: 1px solid rgba(40,209,124,.4); }
+  .status.upcoming { color: var(--warn); border: 1px solid rgba(255,181,71,.4); }
+  .status.ended { color: var(--gone); border: 1px solid rgba(107,114,128,.4); }
+  .status.urgent { color: #fff; background: rgba(255,59,48,.85); border: 0; }
+  .status.soon { color: #fff; background: rgba(255,149,0,.85); border: 0; }
+
+  .countdown {
+    position: absolute; top: 10px; right: 10px;
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(8px);
+    color: var(--text);
+  }
+  .countdown.urgent { background: rgba(255,59,48,.85); color: #fff; }
+  .countdown.soon   { background: rgba(255,149,0,.85); color: #fff; }
+
+  .card .body {
+    padding: 14px 16px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    flex: 1;
+  }
+  .card .title {
+    font-size: 15px; font-weight: 600; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card .time {
+    color: var(--text-dim); font-size: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card .time svg { width: 12px; height: 12px; opacity: .7; }
+  .card .group {
+    margin-top: auto; padding-top: 6px;
+    color: var(--text-dim); font-size: 11px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card .group .tag { background: var(--bg-2); padding: 2px 8px; border-radius: 4px; }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center; padding: 60px 20px;
+    color: var(--text-dim);
+  }
+  .loader {
+    display: inline-block; width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,.15);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+    max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .header { padding: 20px 16px; }
+    .filters { padding: 0 16px 16px; }
+    .grid { padding: 8px 16px 40px; gap: 12px; }
+    .brand h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="logo">飞</div>
+    <div>
+      <h1>QQ飞车 · 活动中心</h1>
+      <div class="sub" id="updated-at">数据加载中...</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" id="btn-notify" title="开启浏览器桌面通知，活动快结束时提醒">
+      <span id="btn-notify-label">🔔 开启提醒</span>
+    </button>
+    <button class="btn" id="btn-refresh">
+      <span id="btn-refresh-label">立即刷新</span>
+    </button>
+  </div>
+</div>
+
+<div class="filters" id="filters">
+  <span class="chip active"    data-filter="all">全部 <span class="n" id="n-all">-</span></span>
+  <span class="chip expiring"  data-filter="expiring">⏰ 即将结束 <span class="n" id="n-expiring">-</span></span>
+  <span class="chip"           data-filter="ongoing">进行中 <span class="n" id="n-ongoing">-</span></span>
+  <span class="chip"           data-filter="upcoming">即将开始 <span class="n" id="n-upcoming">-</span></span>
+  <span class="chip"           data-filter="ended">已结束 <span class="n" id="n-ended">-</span></span>
+</div>
+
+<div class="grid" id="grid">
+  <div class="empty-state"><span class="loader"></span> 正在获取活动列表...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ------------------ 常量 ------------------
+  const URGENT_HRS = 24;        // 24h 内显示红色"即将结束"
+  const SOON_HRS   = 72;        // 72h 内显示橙色"不到3天"
+  const COUNTDOWN_REFRESH_MS = 60 * 1000;  // 倒计时每分钟刷新
+  const NOTIFY_SCAN_MS       = 60 * 1000;  // 桌面通知每分钟扫一次
+  const NOTIFY_THRESHOLD_HRS = 24;         // 24h 内的活动会发通知
+
+  // ------------------ 状态 ------------------
+  let allActivities = [];
+  let currentFilter = 'all';
+
+  const $ = (id) => document.getElementById(id);
+  const grid  = $('grid');
+  const toast = $('toast');
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  // ------------------ 状态判定 ------------------
+  function parseDate(s) {
+    return s ? new Date(s.replace(' ', 'T')) : null;
+  }
+
+  function classifyOf(act, now) {
+    const begin = parseDate(act.begin_time);
+    const end   = parseDate(act.end_time);
+    if (begin && now < begin) return { status: 'upcoming', tier: 'normal' };
+    if (end   && now > end)   return { status: 'ended',    tier: 'normal' };
+    if (end) {
+      const hrs = (end - now) / 3600000;
+      if (hrs <= URGENT_HRS) return { status: 'ongoing', tier: 'urgent' };
+      if (hrs <= SOON_HRS)   return { status: 'ongoing', tier: 'soon' };
+    }
+    return { status: 'ongoing', tier: 'normal' };
+  }
+
+  // 倒计时文本：1d 5h / 5h 30m / 30m
+  function fmtCountdown(act, now) {
+    const begin = parseDate(act.begin_time);
+    const end   = parseDate(act.end_time);
+    if (begin && now < begin) {
+      const sec = (begin - now) / 1000;
+      return durStr(sec, '后开始');
+    }
+    if (end && now <= end) {
+      const sec = (end - now) / 1000;
+      return durStr(sec, '后结束');
+    }
+    return '';
+  }
+  function durStr(sec, suffix) {
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (d >= 1) return `${d}天${h}小时${suffix}`;
+    if (h >= 1) return `${h}小时${m}分${suffix}`;
+    if (m >= 1) return `${m}分钟${suffix}`;
+    return `<1分钟${suffix}`;
+  }
+
+  function fmtDate(s) {
+    if (!s) return '';
+    return s.replace(/:\d{2}$/, '');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  const STATUS_LABEL = {
+    ongoing: '进行中', upcoming: '即将开始', ended: '已结束',
+    urgent:  '即将结束', soon: '不到3天',
+  };
+  const GROUP_LABEL = {
+    common: '综合', ad: '推广', sale: '商城',
+    welfare: '福利', long: '长期',
+  };
+
+  // ------------------ 渲染 ------------------
+  function render() {
+    const now = new Date();
+    const counts = { all: 0, ongoing: 0, upcoming: 0, ended: 0, expiring: 0 };
+    const items = [];
+
+    for (const act of allActivities) {
+      const { status, tier } = classifyOf(act, now);
+      counts.all++;
+      counts[status]++;
+      if (tier === 'urgent' || tier === 'soon') counts.expiring++;
+
+      let matches = false;
+      if      (currentFilter === 'all')      matches = true;
+      else if (currentFilter === 'expiring') matches = (tier === 'urgent' || tier === 'soon');
+      else                                   matches = (status === currentFilter);
+
+      if (matches) items.push({ ...act, _status: status, _tier: tier });
+    }
+
+    // 排序：紧急 > 即将到期 > 进行中 > 即将开始 > 已结束
+    const ord = (it) => {
+      if (it._tier === 'urgent') return 0;
+      if (it._tier === 'soon')   return 1;
+      if (it._status === 'ongoing')  return 2;
+      if (it._status === 'upcoming') return 3;
+      return 4;
+    };
+    items.sort((a, b) => {
+      const x = ord(a) - ord(b);
+      if (x !== 0) return x;
+      // 同状态内按开始时间倒序（最近开始的在前）
+      return (b.begin_time || '').localeCompare(a.begin_time || '');
+    });
+
+    $('n-all').textContent      = counts.all;
+    $('n-ongoing').textContent  = counts.ongoing;
+    $('n-upcoming').textContent = counts.upcoming;
+    $('n-ended').textContent    = counts.ended;
+    $('n-expiring').textContent = counts.expiring;
+
+    if (!items.length) {
+      grid.innerHTML = `<div class="empty-state">没有符合条件的活动</div>`;
+      return;
+    }
+
+    grid.innerHTML = items.map(act => {
+      const cover = act.image
+        ? `<div class="cover" style="background-image:url('${act.image}')">`
+        : `<div class="cover empty">`;
+      const groupName = GROUP_LABEL[act.group] || act.group || '';
+      const url = act.url && act.url !== 'javascript:;' ? act.url : '#';
+      const cardCls = ['card'];
+      if (act._tier === 'urgent') cardCls.push('urgent');
+      if (act._tier === 'soon')   cardCls.push('soon');
+
+      // status 标签：紧急 > 普通状态
+      const statusKey = (act._tier === 'urgent' || act._tier === 'soon') ? act._tier : act._status;
+      const statusCls = statusKey;
+      const statusTxt = STATUS_LABEL[statusKey];
+
+      const cd = fmtCountdown(act, now);
+      const cdCls = ['countdown'];
+      if (act._tier === 'urgent') cdCls.push('urgent');
+      if (act._tier === 'soon')   cdCls.push('soon');
+
+      return `
+        <a class="${cardCls.join(' ')}" href="${url}" target="_blank" rel="noopener">
+          ${cover}
+            <div class="status ${statusCls}">${statusTxt}</div>
+            ${cd ? `<div class="${cdCls.join(' ')}">${cd}</div>` : ''}
+          </div>
+          <div class="body">
+            <div class="title">${escapeHtml(act.title || '(无标题)')}</div>
+            <div class="time">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              ${fmtDate(act.begin_time)} ~ ${fmtDate(act.end_time)}
+            </div>
+            <div class="group">
+              <span class="tag">${groupName}</span>
+              <span>查看详情 →</span>
+            </div>
+          </div>
+        </a>`;
+    }).join('');
+  }
+
+  // ------------------ 数据加载 ------------------
+  async function loadData() {
+    try {
+      const r = await fetch('/api/activities', { cache: 'no-store' });
+      const data = await r.json();
+      allActivities = data.activity_cards || [];
+      $('updated-at').textContent = '最后更新：' + (data.updated_at || '-');
+      render();
+    } catch (e) {
+      grid.innerHTML = `<div class="empty-state">加载失败：${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  // ------------------ 筛选器 ------------------
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentFilter = chip.dataset.filter;
+      render();
+    });
+  });
+
+  // ------------------ 刷新按钮 ------------------
+  $('btn-refresh').addEventListener('click', async () => {
+    const btn = $('btn-refresh');
+    const label = $('btn-refresh-label');
+    btn.disabled = true;
+    label.innerHTML = '<span class="loader"></span>读取中';
+    await loadData();
+    label.textContent = '立即刷新';
+    btn.disabled = false;
+    showToast('已读取最新缓存');
+  });
+
+  // ------------------ 浏览器通知 ------------------
+  const NOTIFY_KEY      = 'qq_speed_notify_enabled';
+  const NOTIFIED_IDS_KEY = 'qq_speed_notified_ids';
+
+  function isNotifyOn() {
+    return localStorage.getItem(NOTIFY_KEY) === '1'
+        && 'Notification' in window
+        && Notification.permission === 'granted';
+  }
+
+  function setNotifyOn(on) {
+    localStorage.setItem(NOTIFY_KEY, on ? '1' : '0');
+    syncNotifyBtn();
+  }
+
+  function syncNotifyBtn() {
+    const btn = $('btn-notify');
+    const label = $('btn-notify-label');
+    if (isNotifyOn()) {
+      btn.classList.add('on');
+      label.textContent = '🔔 已开启提醒';
+    } else {
+      btn.classList.remove('on');
+      label.textContent = '🔔 开启提醒';
+    }
+  }
+
+  $('btn-notify').addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      showToast('当前浏览器不支持通知');
+      return;
+    }
+    if (isNotifyOn()) {
+      setNotifyOn(false);
+      showToast('已关闭提醒');
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showToast('浏览器拒绝了通知权限');
+      return;
+    }
+    setNotifyOn(true);
+    showToast('已开启 · 活动 24 小时内结束时会弹通知');
+    scanAndNotify();   // 立即扫一次
+  });
+
+  function getNotifiedIds() {
+    try { return JSON.parse(localStorage.getItem(NOTIFIED_IDS_KEY) || '{}'); }
+    catch { return {}; }
+  }
+  function saveNotifiedIds(obj) {
+    localStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify(obj));
+  }
+
+  function scanAndNotify() {
+    if (!isNotifyOn()) return;
+    const now = new Date();
+    const notified = getNotifiedIds();
+    let count = 0;
+
+    for (const act of allActivities) {
+      const end = parseDate(act.end_time);
+      if (!end) continue;
+      const hrs = (end - now) / 3600000;
+      if (hrs <= 0 || hrs > NOTIFY_THRESHOLD_HRS) continue;
+
+      // 每个活动每 24h 内只通知一次（以 banner_id 为 key 存通知时间）
+      const key = act.banner_id || act.title;
+      const last = notified[key] || 0;
+      if (now.getTime() - last < 24 * 3600 * 1000) continue;
+
+      try {
+        const n = new Notification('活动即将结束：' + (act.title || ''), {
+          body: `还剩约 ${hrs.toFixed(1)} 小时，点击查看详情`,
+          icon: act.image || undefined,
+          tag:  'qqspeed-' + key,
+        });
+        n.onclick = () => {
+          window.focus();
+          if (act.url && act.url !== 'javascript:;') window.open(act.url, '_blank');
+        };
+        notified[key] = now.getTime();
+        count++;
+      } catch (e) {
+        console.warn('通知发送失败', e);
+      }
+    }
+
+    if (count > 0) saveNotifiedIds(notified);
+  }
+
+  // ------------------ 定时任务 ------------------
+  // 倒计时每分钟刷新（重新 render，免去单独 DOM 更新）
+  setInterval(render, COUNTDOWN_REFRESH_MS);
+  // 通知扫描每分钟一次
+  setInterval(scanAndNotify, NOTIFY_SCAN_MS);
+
+  // ------------------ 启动 ------------------
+  syncNotifyBtn();
+  loadData().then(() => scanAndNotify());
+</script>
+</body>
+</html>
